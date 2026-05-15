@@ -15,16 +15,14 @@
     "verbatimModuleSyntax": true,
     "noEmit": true,
 
-    // Path aliases
-    "baseUrl": "./src",
+    // Path aliases (paths are relative to this tsconfig — no baseUrl needed)
     "paths": {
-      "@services": ["core/services/index.ts"],
-      "@data": ["core/data/index.ts"],
-
-      "@components": ["ui/components/index.ts"],
-      "@pages": ["ui/pages/index.ts"],
-      "@ui-states": ["ui/ui-states/index.ts"],
-      "@styles": ["ui/styles/index.ts"]
+      "@services": ["./src/core/services/index.ts"],
+      "@data": ["./src/core/data/index.ts"],
+      "@components": ["./src/ui/components/index.ts"],
+      "@pages": ["./src/ui/pages/index.ts"],
+      "@ui-states": ["./src/ui/ui-states/index.ts"],
+      "@styles": ["./src/ui/styles/index.ts"]
     },
 
     // Best practices
