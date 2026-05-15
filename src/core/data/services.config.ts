@@ -3,22 +3,29 @@ export interface ServiceConfig {
   localPath: string;
   description?: string;
   url: string;
-  commandToStart: string;
+  command: string;
+  args: string[];
+  env?: Record<string, string>;
+  autoStart?: boolean;
 }
 
 export const localPathToRoot: string = '/home/illya/GitHub/romanenkois/myaw-chat';
 
+export const MAX_LOG_LINES = 5000;
+
 export const servicesConfig: ServiceConfig[] = [
-  // {
-  //   name: 'Client',
-  //   localPath: './myaw-frontend',
-  //   url: 'http://localhost:4200',
-  //   commandToStart: 'ng serve'
-  // },
   {
     name: 'Main API',
     localPath: 'myaw-main-api',
     url: 'http://localhost:3000',
-    commandToStart: 'npm run dev'
-  }
+    command: 'npm',
+    args: ['run', 'dev'],
+  },
+  // {
+  //   name: 'Client',
+  //   localPath: 'myaw-frontend',
+  //   url: 'http://localhost:4200',
+  //   command: 'ng',
+  //   args: ['serve'],
+  // },
 ];

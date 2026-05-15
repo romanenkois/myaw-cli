@@ -3,7 +3,7 @@ import { Box, Text, useWindowSize } from 'ink';
 import { Home, Statuses, Consoles } from '@pages';
 import { Header, Tabs, Footer } from '@components';
 import { colors } from '@styles';
-import { TabsProvider, useTabs, type Tab } from '@ui-states';
+import { TabsProvider, ServicesProvider, useTabs, type Tab } from '@ui-states';
 
 const PAGES: { [K in Tab]: () => React.ReactElement } = {
   home: Home,
@@ -13,9 +13,11 @@ const PAGES: { [K in Tab]: () => React.ReactElement } = {
 
 export function App() {
   return (
-    <TabsProvider>
-      <AppShell />
-    </TabsProvider>
+    <ServicesProvider>
+      <TabsProvider>
+        <AppShell />
+      </TabsProvider>
+    </ServicesProvider>
   );
 }
 
