@@ -15,6 +15,9 @@ export const STATUS_GLYPH: Record<ServiceStatus, string> = {
   running: '●',
   stopping: '◑',
   exited: '□',
+  // Filled square: operator-initiated stop, distinct from the hollow square
+  // used for a clean self-exit. Reads as "we shut this down on purpose".
+  stopped: '■',
   crashed: '✕',
 };
 
@@ -24,6 +27,7 @@ export const STATUS_COLOR: Record<ServiceStatus, string> = {
   running: colors.success,
   stopping: colors.warning,
   exited: colors.textDim,
+  stopped: colors.textDim,
   crashed: colors.danger,
 };
 
@@ -37,6 +41,7 @@ export const STATUS_LABEL: Record<ServiceStatus, string> = {
   running: 'running',
   stopping: 'stopping',
   exited: 'exited',
+  stopped: 'stopped',
   crashed: 'crashed',
 };
 

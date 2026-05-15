@@ -15,6 +15,7 @@ export interface ServiceSummary {
   pid?: number;
   startedAt?: number;
   exitCode?: number;
+  exitSignal?: string;
   lineCount: number;
 }
 
@@ -38,6 +39,7 @@ function snapshot(): ServiceSummary[] {
     pid: p.pid,
     startedAt: p.startedAt,
     exitCode: p.exitCode,
+    exitSignal: p.exitSignal,
     lineCount: p.buffer.length,
   }));
 }

@@ -10,6 +10,7 @@ export type ServiceStatus =
   | 'running'
   | 'stopping'
   | 'exited'
+  | 'stopped'
   | 'crashed';
 export type LogStream = 'stdout' | 'stderr' | 'system';
 
@@ -88,10 +89,11 @@ export class ServiceProcess {
   readonly config: ServiceConfig;
   readonly buffer: RingBuffer<LogLine>;
 
-  status: ServiceStatus = 'idle';
-  pid?: number;
-  exitCode?: number;
-  startedAt?: number;
+  private _status: ServiceStatus = 'idle';
+  private _pid?: number;
+  private _exitCode?: number;
+  private _exitSignal?: string;
+  private _startedAt?: number;
 
   private proc?: Subprocess<'ignore', 'pipe', 'pipe'>;
   private spawnGuard = false;
@@ -100,26 +102,53 @@ export class ServiceProcess {
   private clearListeners = new Set<ClearListener>();
   private stopPromise?: Promise<void>;
   private usedProcessGroup = false;
+  private _requestedStop = false;
+  // Resolved by the exit handler *after* all per-spawn state has been
+  // cleaned up. stop() / restart() await this (not `proc.exited`) so they
+  // see a fully-quiesced ServiceProcess on return.
+  private exitedPromise?: Promise<void>;
 
   constructor(config: ServiceConfig) {
     this.config = config;
     this.buffer = new RingBuffer<LogLine>(MAX_LOG_LINES);
   }
 
+  get status(): ServiceStatus {
+    return this._status;
+  }
+
+  get pid(): number | undefined {
+    return this._pid;
+  }
+
+  get exitCode(): number | undefined {
+    return this._exitCode;
+  }
+
+  get exitSignal(): string | undefined {
+    return this._exitSignal;
+  }
+
+  get startedAt(): number | undefined {
+    return this._startedAt;
+  }
+
   start(): void {
     if (this.spawnGuard) return;
     if (
-      this.status === 'starting' ||
-      this.status === 'running' ||
-      this.status === 'stopping'
+      this._status === 'starting' ||
+      this._status === 'running' ||
+      this._status === 'stopping'
     ) {
       return;
     }
     this.spawnGuard = true;
 
+    this._exitCode = undefined;
+    this._exitSignal = undefined;
+    this._startedAt = Date.now();
+    this._requestedStop = false;
     this.setStatus('starting');
-    this.exitCode = undefined;
-    this.startedAt = Date.now();
 
     let cwd: string;
     try {
@@ -169,8 +198,18 @@ export class ServiceProcess {
     }
 
     this.proc = subproc;
-    this.pid = subproc.pid;
+    this._pid = subproc.pid;
     this.usedProcessGroup = SETSID_PATH !== null;
+
+    // Resolve once the exit handler for *this* spawn finishes cleaning up.
+    // Captured in a local so a subsequent spawn can replace `this.exitedPromise`
+    // without confusing this iteration.
+    let resolveExited!: () => void;
+    const exitedPromise = new Promise<void>((resolve) => {
+      resolveExited = resolve;
+    });
+    this.exitedPromise = exitedPromise;
+
     this.setStatus('running');
     this.spawnGuard = false;
 
@@ -178,21 +217,74 @@ export class ServiceProcess {
     this.pipeStream(subproc.stderr, 'stderr');
 
     subproc.exited.then((code) => {
-      this.exitCode = code ?? undefined;
-      this.emit('system', `exited with code ${code}`);
-      this.setStatus(code === 0 ? 'exited' : 'crashed');
+      // Stale exit handler: a fresh spawn already replaced `this.proc`.
+      // Anything we do here would stomp the new run, so bail out completely.
+      if (this.proc !== subproc) return;
+
+      // Bun exposes the signal name when the child died from a signal; fall
+      // back to undefined if the field is missing on older bun-types.
+      const sig =
+        (subproc as { signalCode?: NodeJS.Signals | null }).signalCode ??
+        undefined;
+      const requested = this._requestedStop;
+
+      this._exitCode = code ?? undefined;
+      this._exitSignal = sig ?? undefined;
+      this.emit(
+        'system',
+        `exited with code ${code}${sig ? ` (signal ${sig})` : ''}`,
+      );
+
+      let nextStatus: ServiceStatus;
+      if (requested) {
+        // Operator-initiated stop. SIGTERM exits commonly report code 143
+        // (128+SIGTERM) or 137 (128+SIGKILL) — those are *not* crashes.
+        nextStatus = 'stopped';
+      } else if (code === 0) {
+        nextStatus = 'exited';
+      } else {
+        nextStatus = 'crashed';
+      }
+
       this.proc = undefined;
-      this.pid = undefined;
+      this._pid = undefined;
+      this._requestedStop = false;
+      this.setStatus(nextStatus);
+
+      // Resolve *after* full cleanup so awaiters observe a quiesced FSM.
+      resolveExited();
     });
+
+    // If stop() was called while we were still in 'starting' (no `proc` to
+    // signal yet), the flag was set synchronously above. Honor it now.
+    if (this._requestedStop) {
+      void this.stop();
+    }
   }
 
   async stop(): Promise<void> {
     if (this.stopPromise) return this.stopPromise;
-    const proc = this.proc;
-    if (!proc || !this.pid) return;
 
-    const pid = this.pid;
+    // Record intent synchronously so the exit handler can pick 'stopped'
+    // rather than 'crashed' for SIGTERM-induced non-zero exits, and so a
+    // stop() racing 'starting' isn't silently dropped.
+    this._requestedStop = true;
+
+    // No process yet — either we're 'idle'/'exited'/'crashed'/'stopped', or
+    // we're 'starting' before the spawn returned. In the 'starting' case,
+    // start() will observe `_requestedStop` and re-invoke us once `proc`
+    // exists; in the terminal cases there is nothing to kill.
+    const proc = this.proc;
+    if (!proc || this._pid === undefined) {
+      // For terminal / pre-spawn states the flag has no consumer, so clear
+      // it to avoid leaking intent into the *next* organic exit.
+      if (this._status !== 'starting') this._requestedStop = false;
+      return;
+    }
+
+    const pid = this._pid;
     const useGroup = this.usedProcessGroup;
+    const exitedPromise = this.exitedPromise;
     this.setStatus('stopping');
 
     this.stopPromise = (async () => {
@@ -209,6 +301,10 @@ export class ServiceProcess {
         this.signal(proc, pid, useGroup, 'SIGKILL');
         await proc.exited.catch(() => {});
       }
+
+      // Wait for the exit handler to finish cleanup (clearing this.proc,
+      // setting terminal status, etc.) so callers see a fully-quiesced FSM.
+      if (exitedPromise) await exitedPromise;
     })().finally(() => {
       this.stopPromise = undefined;
     });
@@ -297,8 +393,8 @@ export class ServiceProcess {
   }
 
   private setStatus(s: ServiceStatus): void {
-    if (this.status === s) return;
-    this.status = s;
+    if (this._status === s) return;
+    this._status = s;
     for (const l of this.statusListeners) l(s);
   }
 }

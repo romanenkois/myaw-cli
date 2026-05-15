@@ -82,13 +82,19 @@ function ServiceRow({
 }) {
   const glyph = STATUS_GLYPH[svc.status];
   const color = STATUS_COLOR[svc.status];
-  const detail =
-    (svc.status === 'crashed' || svc.status === 'exited') &&
-    svc.exitCode !== undefined
+  const isTerminal =
+    svc.status === 'crashed' ||
+    svc.status === 'exited' ||
+    svc.status === 'stopped';
+  const detail = isTerminal
+    ? svc.exitCode !== undefined
       ? `exit ${svc.exitCode}`
-      : svc.pid !== undefined
-        ? `pid ${svc.pid}`
-        : '';
+      : svc.exitSignal !== undefined
+        ? `signal ${svc.exitSignal}`
+        : ''
+    : svc.pid !== undefined
+      ? `pid ${svc.pid}`
+      : '';
 
   return (
     <Box>
