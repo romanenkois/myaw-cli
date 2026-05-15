@@ -6,7 +6,11 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { serviceManager, type ServiceStatus } from '@services';
+import {
+  serviceManager,
+  type ServiceProcess,
+  type ServiceStatus,
+} from '@services';
 
 export interface ServiceSummary {
   name: string;
@@ -27,6 +31,7 @@ interface ServicesContextValue {
   startAll: () => void;
   stopAll: () => Promise<void>;
   restartAll: () => Promise<void>;
+  getProcess: (name: string) => ServiceProcess | undefined;
 }
 
 const ServicesContext = createContext<ServicesContextValue | null>(null);
@@ -77,6 +82,7 @@ export function ServicesProvider({ children }: { children: ReactNode }) {
       startAll: () => serviceManager.startAll(),
       stopAll: () => serviceManager.stopAll(),
       restartAll: () => serviceManager.restartAll(),
+      getProcess: (n) => serviceManager.get(n),
     }),
     [services],
   );

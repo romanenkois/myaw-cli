@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Text, useInput } from 'ink';
 import { colors } from '@styles';
-import { serviceManager, type LogLine } from '@services';
+import type { LogLine } from '@services';
+import { useServices } from '@ui-states';
 
 interface LogViewProps {
   serviceName: string;
@@ -21,7 +22,8 @@ const STREAM_COLOR: Record<LogLine['stream'], string> = {
 const FLUSH_MS = 60;
 
 export function LogView({ serviceName, height, active }: LogViewProps) {
-  const proc = serviceManager.get(serviceName);
+  const { getProcess } = useServices();
+  const proc = getProcess(serviceName);
   const [tick, setTick] = useState(0);
   const [offset, setOffset] = useState(0); // 0 = at bottom
   const [autoscroll, setAutoscroll] = useState(true);

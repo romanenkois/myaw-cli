@@ -1,25 +1,21 @@
-import { useEffect, useState } from 'react';
 import { Box, Text, useInput, useWindowSize } from 'ink';
 import { colors, STATUS_COLOR } from '@styles';
 import { LogView } from '@components';
-import { useServices, useTabs } from '@ui-states';
+import { useSelectedService, useServices, useTabs } from '@ui-states';
 
 export function Consoles() {
   const { services, start, stop, restart } = useServices();
   const { current } = useTabs();
   const { rows } = useWindowSize();
-  const [active, setActive] = useState(0);
-
-  useEffect(() => {
-    if (active >= services.length) setActive(Math.max(0, services.length - 1));
-  }, [services.length, active]);
+  const { selectedIndex: active, setSelectedIndex: setActive } =
+    useSelectedService();
 
   useInput(
     (input, _key) => {
       if (services.length === 0) return;
       if (input === '[')
-        setActive((i) => (i - 1 + services.length) % services.length);
-      else if (input === ']') setActive((i) => (i + 1) % services.length);
+        setActive((active - 1 + services.length) % services.length);
+      else if (input === ']') setActive((active + 1) % services.length);
       else if (/^[1-9]$/.test(input)) {
         const idx = parseInt(input, 10) - 1;
         if (idx < services.length) setActive(idx);

@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Box, Text, useInput } from 'ink';
 import { colors, STATUS_COLOR, STATUS_GLYPH, isActiveStatus } from '@styles';
-import { useServices, useTabs, type ServiceSummary } from '@ui-states';
+import {
+  useSelectedService,
+  useServices,
+  useTabs,
+  type ServiceSummary,
+} from '@ui-states';
 import type { ServiceStatus } from '@services';
 
 function uptime(startedAt: number | undefined, status: ServiceStatus): string {
@@ -17,7 +22,7 @@ function uptime(startedAt: number | undefined, status: ServiceStatus): string {
 export function Statuses() {
   const { services, start, stop, restart } = useServices();
   const { current, setCurrent } = useTabs();
-  const [selected, setSelected] = useState(0);
+  const { selectedIndex, setSelectedIndex } = useSelectedService();
   const [, force] = useState(0);
 
   // Only tick the uptime clock when at least one service has a live status —
@@ -29,26 +34,21 @@ export function Statuses() {
     return () => clearInterval(id);
   }, [hasLive]);
 
-  useEffect(() => {
-    if (selected >= services.length)
-      setSelected(Math.max(0, services.length - 1));
-  }, [services.length, selected]);
-
   useInput(
     (input, key) => {
-      if (key.upArrow) setSelected((s) => Math.max(0, s - 1));
+      if (key.upArrow) setSelectedIndex(Math.max(0, selectedIndex - 1));
       else if (key.downArrow)
-        setSelected((s) => Math.min(services.length - 1, s + 1));
+        setSelectedIndex(Math.min(services.length - 1, selectedIndex + 1));
       else if (key.return) setCurrent('consoles');
       else if (input === 's') {
-        const svc = services[selected];
+        const svc = services[selectedIndex];
         if (!svc) return;
         if (svc.status === 'stopping') return;
         if (svc.status === 'running' || svc.status === 'starting')
           void stop(svc.name);
         else start(svc.name);
       } else if (input === 'r') {
-        const svc = services[selected];
+        const svc = services[selectedIndex];
         if (svc) void restart(svc.name);
       }
     },
@@ -62,7 +62,7 @@ export function Statuses() {
   return (
     <Box flexDirection="column">
       {services.map((svc, i) => (
-        <ServiceRow key={svc.name} svc={svc} selected={i === selected} />
+        <ServiceRow key={svc.name} svc={svc} selected={i === selectedIndex} />
       ))}
       <Box marginTop={1}>
         <Text color={colors.textDim}>

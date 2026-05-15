@@ -1,27 +1,25 @@
 import { useEffect, useState } from 'react';
-import { Box, Text, useApp, useInput } from 'ink';
+import { Box, Text, useInput } from 'ink';
 import { colors } from '@styles';
 import { useServices } from '@ui-states';
+import { shutdown } from '../../shutdown';
 
 export function Footer() {
-  const { exit } = useApp();
-  const { stopAll } = useServices();
+  const { services } = useServices();
   const [confirmExit, setConfirmExit] = useState(false);
-  const [stopping, setStopping] = useState(false);
+  const stopping = services.some((s) => s.status === 'stopping');
 
   useInput((input, key) => {
     if (stopping) return;
     // `q` quits immediately (no confirm) since it's an explicit, unambiguous
     // key. Escape requires a second tap because it's easy to hit by reflex.
     if (input === 'q' || (key.ctrl && input === 'q')) {
-      setStopping(true);
-      void stopAll().finally(() => exit());
+      void shutdown(0);
       return;
     }
     if (!key.escape) return;
     if (confirmExit) {
-      setStopping(true);
-      void stopAll().finally(() => exit());
+      void shutdown(0);
     } else {
       setConfirmExit(true);
     }
