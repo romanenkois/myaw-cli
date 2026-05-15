@@ -1,18 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Box, Text, useInput, useWindowSize } from 'ink';
-import { colors } from '@styles';
+import { colors, STATUS_COLOR } from '@styles';
 import { LogView } from '@components';
 import { useServices, useTabs } from '@ui-states';
-import type { ServiceStatus } from '@services';
-
-const STATUS_DOT_COLOR: Record<ServiceStatus, string> = {
-  idle: colors.textDim,
-  starting: colors.warning,
-  running: colors.success,
-  stopping: colors.warning,
-  exited: colors.textDim,
-  crashed: colors.danger,
-};
 
 export function Consoles() {
   const { services, start, stop, restart } = useServices();
@@ -65,7 +55,7 @@ export function Consoles() {
       <Box>
         {services.map((svc, i) => {
           const isActive = i === active;
-          const dot = STATUS_DOT_COLOR[svc.status];
+          const dot = STATUS_COLOR[svc.status];
           const bg = isActive ? colors.primary : undefined;
           const fg = isActive ? colors.bg : colors.text;
           return (

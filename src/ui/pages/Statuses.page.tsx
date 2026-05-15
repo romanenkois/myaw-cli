@@ -1,31 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Box, Text, useInput } from 'ink';
-import { colors } from '@styles';
+import { colors, STATUS_COLOR, STATUS_GLYPH, isActiveStatus } from '@styles';
 import { useServices, useTabs, type ServiceSummary } from '@ui-states';
 import type { ServiceStatus } from '@services';
 
-const STATUS_GLYPH: Record<ServiceStatus, string> = {
-  idle: '○',
-  starting: '◐',
-  running: '●',
-  stopping: '◑',
-  exited: '○',
-  crashed: '✕',
-};
-
-const STATUS_COLOR: Record<ServiceStatus, string> = {
-  idle: colors.textDim,
-  starting: colors.warning,
-  running: colors.success,
-  stopping: colors.warning,
-  exited: colors.textDim,
-  crashed: colors.danger,
-};
-
-const LIVE_STATES = new Set<ServiceStatus>(['running', 'starting', 'stopping']);
-
 function uptime(startedAt: number | undefined, status: ServiceStatus): string {
-  if (!startedAt || !LIVE_STATES.has(status)) return '—';
+  if (!startedAt || !isActiveStatus(status)) return '—';
   const s = Math.floor((Date.now() - startedAt) / 1000);
   const m = Math.floor(s / 60);
   const h = Math.floor(m / 60);
@@ -42,7 +22,7 @@ export function Statuses() {
 
   // Only tick the uptime clock when at least one service has a live status —
   // otherwise we re-render once a second for nothing.
-  const hasLive = services.some((s) => LIVE_STATES.has(s.status));
+  const hasLive = services.some((s) => isActiveStatus(s.status));
   useEffect(() => {
     if (!hasLive) return;
     const id = setInterval(() => force((n) => n + 1), 1000);
@@ -103,7 +83,8 @@ function ServiceRow({
   const glyph = STATUS_GLYPH[svc.status];
   const color = STATUS_COLOR[svc.status];
   const detail =
-    svc.status === 'crashed' && svc.exitCode !== undefined
+    (svc.status === 'crashed' || svc.status === 'exited') &&
+    svc.exitCode !== undefined
       ? `exit ${svc.exitCode}`
       : svc.pid !== undefined
         ? `pid ${svc.pid}`

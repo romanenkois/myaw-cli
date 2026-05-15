@@ -1,16 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Box, Text, useInput } from 'ink';
-import { colors } from '@styles';
+import { colors, isActiveStatus } from '@styles';
 import { useServices, useTabs } from '@ui-states';
-
-const RUNNING_STATES = new Set(['starting', 'running', 'stopping']);
 
 export function Home() {
   const { services, startAll, stopAll, restartAll } = useServices();
   const { current } = useTabs();
   const [message, setMessage] = useState<string | null>(null);
 
-  const running = services.filter((s) => RUNNING_STATES.has(s.status)).length;
+  const running = services.filter((s) => isActiveStatus(s.status)).length;
   const stopped = services.length - running;
 
   useInput(
