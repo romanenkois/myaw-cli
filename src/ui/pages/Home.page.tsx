@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Box, Text, useInput } from 'ink';
-import { colors, isActiveStatus } from '@styles';
+import { colors } from '@styles';
 import { useServices, useTabs } from '@ui-states';
 
 type PendingConfirm = 'restart' | 'stop' | null;
@@ -8,26 +8,30 @@ type PendingConfirm = 'restart' | 'stop' | null;
 export function Home() {
   const { services, startAll, stopAll, restartAll } = useServices();
   const { current } = useTabs();
-  const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingConfirm>(null);
 
-  const running = services.filter((s) => isActiveStatus(s.status)).length;
-  const stopped = services.length - running;
+  const empty = services.length === 0;
+
+  const running = services.filter((s) => s.status === 'running').length;
+  const stopped = services.filter((s) => s.status === 'stopped').length;
+  const crashed = services.filter((s) => s.status === 'crashed').length;
+  const startingCount = services.filter((s) => s.status === 'starting').length;
+  const stoppingCount = services.filter((s) => s.status === 'stopping').length;
+  const inFlight = startingCount > 0 || stoppingCount > 0;
 
   useInput(
     (input) => {
+      if (empty) return;
       // Uppercase = act on every service. `S` is idempotent (start() guards
       // running/starting/stopping in service-process.ts) so it fires
       // immediately. `R` and `X` have full-fleet blast radius, so they
       // require a 2s double-tap to confirm.
       if (input === 'S') {
         setPending(null);
-        setMessage(`starting ${services.length} services…`);
         startAll();
       } else if (input === 'X') {
         if (pending === 'stop') {
           setPending(null);
-          setMessage(`stopping ${running} services…`);
           void stopAll();
         } else {
           setPending('stop');
@@ -35,7 +39,6 @@ export function Home() {
       } else if (input === 'R') {
         if (pending === 'restart') {
           setPending(null);
-          setMessage(`restarting ${services.length} services…`);
           void restartAll();
         } else {
           setPending('restart');
@@ -46,23 +49,34 @@ export function Home() {
   );
 
   useEffect(() => {
-    if (!message) return;
-    const t = setTimeout(() => setMessage(null), 1500);
-    return () => clearTimeout(t);
-  }, [message]);
-
-  useEffect(() => {
     if (!pending) return;
     const t = setTimeout(() => setPending(null), 2000);
     return () => clearTimeout(t);
   }, [pending]);
 
+  if (empty) {
+    return (
+      <Box flexDirection="column">
+        <Text color={colors.text}>no services configured</Text>
+        <Text color={colors.textDim}>
+          edit src/core/data/services.config.ts to add one
+        </Text>
+      </Box>
+    );
+  }
+
   return (
     <Box flexDirection="column">
       <Text color={colors.text}>
-        {services.length} services configured ·{' '}
+        {services.length} services ·{' '}
         <Text color={colors.success}>{running} running</Text> ·{' '}
         <Text color={colors.textDim}>{stopped} stopped</Text>
+        {crashed > 0 && (
+          <>
+            {' · '}
+            <Text color={colors.danger}>{crashed} crashed</Text>
+          </>
+        )}
       </Text>
 
       <Box marginTop={1} flexDirection="column">
@@ -71,9 +85,12 @@ export function Home() {
         <ControlRow keyHint="R" label="restart all" />
       </Box>
 
-      <Box marginTop={1}>
+      <Box marginTop={1} flexDirection="column">
         <Text color={colors.textDim}>
           hold Shift + letter to act on every service
+        </Text>
+        <Text color={colors.textDim}>
+          Tab/Shift+Tab to switch tabs · q to quit
         </Text>
       </Box>
 
@@ -86,9 +103,13 @@ export function Home() {
         </Box>
       )}
 
-      {message && (
+      {inFlight && (
         <Box marginTop={1}>
-          <Text color={colors.accent}>{message}</Text>
+          <Text color={colors.accent}>
+            {startingCount > 0 && `${startingCount} starting`}
+            {startingCount > 0 && stoppingCount > 0 && ' · '}
+            {stoppingCount > 0 && `${stoppingCount} stopping`}
+          </Text>
         </Box>
       )}
     </Box>
