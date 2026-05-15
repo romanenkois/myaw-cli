@@ -14,7 +14,6 @@
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "noEmit": true,
-    "ignoreDeprecations": "6.0",
 
     // Path aliases
     "baseUrl": "./src",
@@ -25,9 +24,7 @@
       "@components": ["ui/components/index.ts"],
       "@pages": ["ui/pages/index.ts"],
       "@ui-states": ["ui/ui-states/index.ts"],
-      "@styles": ["ui/styles/index.ts"],
-
-
+      "@styles": ["ui/styles/index.ts"]
     },
 
     // Best practices
@@ -38,8 +35,8 @@
     "noImplicitOverride": true,
 
     // Some stricter flags (disabled by default)
-    "noUnusedLocals": false,
-    "noUnusedParameters": false,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
     "noPropertyAccessFromIndexSignature": false
   }
 }

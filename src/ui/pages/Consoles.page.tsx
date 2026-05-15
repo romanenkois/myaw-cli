@@ -25,7 +25,7 @@ export function Consoles() {
   }, [services.length, active]);
 
   useInput(
-    (input, key) => {
+    (input, _key) => {
       if (services.length === 0) return;
       if (input === '[')
         setActive((i) => (i - 1 + services.length) % services.length);

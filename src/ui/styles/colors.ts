@@ -13,5 +13,3 @@ export const colors = {
   bg: '#1b1e21',
   bgInverse: '#d8e2ed',
 } as const;
-
-export type ColorToken = keyof typeof colors;
