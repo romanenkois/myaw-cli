@@ -21,7 +21,9 @@ export function Consoles() {
         if (idx < services.length) setActive(idx);
       } else if (input === 'r') {
         const svc = services[active];
-        if (svc) void restart(svc.name);
+        if (!svc) return;
+        if (svc.status === 'stopping') return;
+        void restart(svc.name);
       } else if (input === 's') {
         const svc = services[active];
         if (!svc) return;
@@ -76,10 +78,12 @@ export function Consoles() {
           active={current === 'consoles'}
         />
       </Box>
-      <Box>
+      <Box flexDirection="column">
         <Text color={colors.textDim}>
-          [/] switch · 1-9 jump · r restart · s start/stop · c clear · ↑↓
-          PgUp/PgDn scroll · G bottom
+          [/] switch · 1-9 jump · s start/stop · r restart
+        </Text>
+        <Text color={colors.textDim}>
+          c clear · ↑↓ PgUp/PgDn scroll · G bottom
         </Text>
       </Box>
     </Box>

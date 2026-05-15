@@ -49,7 +49,9 @@ export function Statuses() {
         else start(svc.name);
       } else if (input === 'r') {
         const svc = services[selectedIndex];
-        if (svc) void restart(svc.name);
+        if (!svc) return;
+        if (svc.status === 'stopping') return;
+        void restart(svc.name);
       }
     },
     { isActive: current === 'statuses' },
