@@ -25,8 +25,11 @@ describe('sanitizeLogText', () => {
   });
 
   test('strips OSC terminated by ST (ESC backslash)', () => {
-    expect(sanitizeLogText(`pre${ESC}]8;;http://evil/${ESC}\\link${ESC}]8;;${ESC}\\post`))
-      .toBe('prelinkpost');
+    expect(
+      sanitizeLogText(
+        `pre${ESC}]8;;http://evil/${ESC}\\link${ESC}]8;;${ESC}\\post`,
+      ),
+    ).toBe('prelinkpost');
   });
 
   test('strips OSC 52 clipboard write attempts', () => {

@@ -57,7 +57,10 @@ export function LogView({ serviceName, height, active }: LogViewProps) {
     };
   }, [proc]);
 
-  const lines = useMemo(() => (proc ? proc.buffer.toArray() : []), [proc, tick]);
+  const lines = useMemo(
+    () => (proc ? proc.buffer.toArray() : []),
+    [proc, tick],
+  );
 
   const viewHeight = Math.max(1, height);
   const maxOffset = Math.max(0, lines.length - viewHeight);
@@ -111,7 +114,11 @@ export function LogView({ serviceName, height, active }: LogViewProps) {
         <Text key={`pad-${i}`}> </Text>
       ))}
       {visible.map((line) => (
-        <Text key={line.id} color={STREAM_COLOR[line.stream]} wrap="truncate-end">
+        <Text
+          key={line.id}
+          color={STREAM_COLOR[line.stream]}
+          wrap="truncate-end"
+        >
           {line.text || ' '}
         </Text>
       ))}

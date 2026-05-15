@@ -27,7 +27,8 @@ export function Consoles() {
   useInput(
     (input, key) => {
       if (services.length === 0) return;
-      if (input === '[') setActive((i) => (i - 1 + services.length) % services.length);
+      if (input === '[')
+        setActive((i) => (i - 1 + services.length) % services.length);
       else if (input === ']') setActive((i) => (i + 1) % services.length);
       else if (/^[1-9]$/.test(input)) {
         const idx = parseInt(input, 10) - 1;
@@ -39,7 +40,8 @@ export function Consoles() {
         const svc = services[active];
         if (!svc) return;
         if (svc.status === 'stopping') return;
-        if (svc.status === 'running' || svc.status === 'starting') void stop(svc.name);
+        if (svc.status === 'running' || svc.status === 'starting')
+          void stop(svc.name);
         else start(svc.name);
       }
     },
@@ -90,7 +92,8 @@ export function Consoles() {
       </Box>
       <Box>
         <Text color={colors.textDim}>
-          [/] switch · 1-9 jump · r restart · s start/stop · c clear · ↑↓ PgUp/PgDn scroll · G bottom
+          [/] switch · 1-9 jump · r restart · s start/stop · c clear · ↑↓
+          PgUp/PgDn scroll · G bottom
         </Text>
       </Box>
     </Box>

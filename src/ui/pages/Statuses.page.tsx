@@ -50,19 +50,22 @@ export function Statuses() {
   }, [hasLive]);
 
   useEffect(() => {
-    if (selected >= services.length) setSelected(Math.max(0, services.length - 1));
+    if (selected >= services.length)
+      setSelected(Math.max(0, services.length - 1));
   }, [services.length, selected]);
 
   useInput(
     (input, key) => {
       if (key.upArrow) setSelected((s) => Math.max(0, s - 1));
-      else if (key.downArrow) setSelected((s) => Math.min(services.length - 1, s + 1));
+      else if (key.downArrow)
+        setSelected((s) => Math.min(services.length - 1, s + 1));
       else if (key.return) setCurrent('consoles');
       else if (input === 's') {
         const svc = services[selected];
         if (!svc) return;
         if (svc.status === 'stopping') return;
-        if (svc.status === 'running' || svc.status === 'starting') void stop(svc.name);
+        if (svc.status === 'running' || svc.status === 'starting')
+          void stop(svc.name);
         else start(svc.name);
       } else if (input === 'r') {
         const svc = services[selected];
@@ -90,7 +93,13 @@ export function Statuses() {
   );
 }
 
-function ServiceRow({ svc, selected }: { svc: ServiceSummary; selected: boolean }) {
+function ServiceRow({
+  svc,
+  selected,
+}: {
+  svc: ServiceSummary;
+  selected: boolean;
+}) {
   const glyph = STATUS_GLYPH[svc.status];
   const color = STATUS_COLOR[svc.status];
   const detail =

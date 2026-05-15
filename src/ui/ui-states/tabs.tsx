@@ -1,4 +1,10 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 
 export const TABS = ['home', 'statuses', 'consoles'] as const;
 export type Tab = (typeof TABS)[number];

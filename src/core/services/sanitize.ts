@@ -76,8 +76,15 @@ export function sanitizeLogText(input: string): string {
         // OSC/DCS/SOS/PM/APC: terminated by BEL or ST (ESC \).
         while (i < len) {
           const c = input.charCodeAt(i);
-          if (c === BEL) { i++; break; }
-          if (c === ESC && i + 1 < len && input.charCodeAt(i + 1) === BACKSLASH) {
+          if (c === BEL) {
+            i++;
+            break;
+          }
+          if (
+            c === ESC &&
+            i + 1 < len &&
+            input.charCodeAt(i + 1) === BACKSLASH
+          ) {
             i += 2;
             break;
           }

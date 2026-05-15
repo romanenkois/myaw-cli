@@ -56,10 +56,9 @@ export function ServicesProvider({ children }: { children: ReactNode }) {
       }, 150);
     };
 
-    const unsubs = serviceManager.list().flatMap((p) => [
-      p.onStatus(refresh),
-      p.onLog(scheduleLineCount),
-    ]);
+    const unsubs = serviceManager
+      .list()
+      .flatMap((p) => [p.onStatus(refresh), p.onLog(scheduleLineCount)]);
 
     return () => {
       if (lineCountTimer) clearTimeout(lineCountTimer);
@@ -81,12 +80,15 @@ export function ServicesProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <ServicesContext.Provider value={value}>{children}</ServicesContext.Provider>
+    <ServicesContext.Provider value={value}>
+      {children}
+    </ServicesContext.Provider>
   );
 }
 
 export function useServices() {
   const ctx = useContext(ServicesContext);
-  if (!ctx) throw new Error('useServices must be used within <ServicesProvider>');
+  if (!ctx)
+    throw new Error('useServices must be used within <ServicesProvider>');
   return ctx;
 }

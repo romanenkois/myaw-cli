@@ -8,9 +8,13 @@
   "scripts": {
     "start": "bun run src/index.tsx",
     "test": "bun test",
-    "typecheck": "bunx tsc --noEmit --ignoreDeprecations 5.0"
+    "typecheck": "bunx tsc --noEmit --ignoreDeprecations 5.0",
+    "lint": "biome check src",
+    "lint:fix": "biome check --write src",
+    "format": "biome format --write src"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.4.15",
     "@types/bun": "latest",
     "@types/react": "^19.2.14"
   },
