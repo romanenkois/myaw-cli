@@ -1,3 +1,5 @@
+import { resolve } from 'node:path';
+
 export interface ServiceConfig {
   name: string;
   localPath: string;
@@ -9,7 +11,12 @@ export interface ServiceConfig {
   autoStart?: boolean;
 }
 
-export const localPathToRoot: string = '/home/illya/GitHub/romanenkois/myaw-chat';
+// Workspace root that holds the per-service repos (myaw-main-api, etc.).
+// Override with MYAW_ROOT in .env; default is the parent of the CLI's cwd,
+// which matches the canonical `<workspace>/myaw-cli` layout.
+export const localPathToRoot: string = resolve(
+  process.env.MYAW_ROOT ?? resolve(process.cwd(), '..'),
+);
 
 export const MAX_LOG_LINES = 5000;
 

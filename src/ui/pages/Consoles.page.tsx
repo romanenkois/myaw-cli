@@ -9,6 +9,7 @@ const STATUS_DOT_COLOR: Record<ServiceStatus, string> = {
   idle: colors.textDim,
   starting: colors.warning,
   running: colors.success,
+  stopping: colors.warning,
   exited: colors.textDim,
   crashed: colors.danger,
 };
@@ -37,6 +38,7 @@ export function Consoles() {
       } else if (input === 's') {
         const svc = services[active];
         if (!svc) return;
+        if (svc.status === 'stopping') return;
         if (svc.status === 'running' || svc.status === 'starting') void stop(svc.name);
         else start(svc.name);
       }

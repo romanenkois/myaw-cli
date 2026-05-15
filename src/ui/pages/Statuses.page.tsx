@@ -8,6 +8,7 @@ const STATUS_GLYPH: Record<ServiceStatus, string> = {
   idle: '○',
   starting: '◐',
   running: '●',
+  stopping: '◑',
   exited: '○',
   crashed: '✕',
 };
@@ -16,12 +17,15 @@ const STATUS_COLOR: Record<ServiceStatus, string> = {
   idle: colors.textDim,
   starting: colors.warning,
   running: colors.success,
+  stopping: colors.warning,
   exited: colors.textDim,
   crashed: colors.danger,
 };
 
+const LIVE_STATES = new Set<ServiceStatus>(['running', 'starting', 'stopping']);
+
 function uptime(startedAt: number | undefined, status: ServiceStatus): string {
-  if (!startedAt || (status !== 'running' && status !== 'starting')) return '—';
+  if (!startedAt || !LIVE_STATES.has(status)) return '—';
   const s = Math.floor((Date.now() - startedAt) / 1000);
   const m = Math.floor(s / 60);
   const h = Math.floor(m / 60);
@@ -36,10 +40,14 @@ export function Statuses() {
   const [selected, setSelected] = useState(0);
   const [, force] = useState(0);
 
+  // Only tick the uptime clock when at least one service has a live status —
+  // otherwise we re-render once a second for nothing.
+  const hasLive = services.some((s) => LIVE_STATES.has(s.status));
   useEffect(() => {
+    if (!hasLive) return;
     const id = setInterval(() => force((n) => n + 1), 1000);
     return () => clearInterval(id);
-  }, []);
+  }, [hasLive]);
 
   useEffect(() => {
     if (selected >= services.length) setSelected(Math.max(0, services.length - 1));
@@ -53,6 +61,7 @@ export function Statuses() {
       else if (input === 's') {
         const svc = services[selected];
         if (!svc) return;
+        if (svc.status === 'stopping') return;
         if (svc.status === 'running' || svc.status === 'starting') void stop(svc.name);
         else start(svc.name);
       } else if (input === 'r') {

@@ -9,8 +9,16 @@ export function Footer() {
   const [confirmExit, setConfirmExit] = useState(false);
   const [stopping, setStopping] = useState(false);
 
-  useInput((_input, key) => {
-    if (!key.escape || stopping) return;
+  useInput((input, key) => {
+    if (stopping) return;
+    // `q` quits immediately (no confirm) since it's an explicit, unambiguous
+    // key. Escape requires a second tap because it's easy to hit by reflex.
+    if (input === 'q' || (key.ctrl && input === 'q')) {
+      setStopping(true);
+      void stopAll().finally(() => exit());
+      return;
+    }
+    if (!key.escape) return;
     if (confirmExit) {
       setStopping(true);
       void stopAll().finally(() => exit());
@@ -36,7 +44,7 @@ export function Footer() {
             to exit press Escape <Text underline>again</Text>
           </>
         ) : (
-          <> to exit press Escape twice</>
+          <> press q (or Escape twice) to exit</>
         )}
       </Text>
     </Box>

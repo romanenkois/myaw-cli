@@ -3,7 +3,7 @@ import { Box, Text, useInput } from 'ink';
 import { colors } from '@styles';
 import { useServices, useTabs } from '@ui-states';
 
-const RUNNING_STATES = new Set(['starting', 'running']);
+const RUNNING_STATES = new Set(['starting', 'running', 'stopping']);
 
 export function Home() {
   const { services, startAll, stopAll, restartAll } = useServices();

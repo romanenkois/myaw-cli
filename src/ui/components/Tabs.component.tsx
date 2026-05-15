@@ -1,15 +1,16 @@
 import { Box, Text, useInput } from 'ink';
 import { colors } from '@styles';
-import { TABS, useTabs } from 'ui/ui-states';
+import { TABS, useTabs } from '@ui-states';
 
 export function Tabs() {
   const { current, next, prev } = useTabs();
 
+  // Tab/Shift+Tab only — arrow keys are reserved for the active page
+  // (Statuses row select, LogView scroll, etc.) so they don't fight us.
   useInput((_input, key) => {
-    if (key.tab && key.shift) prev();
-    else if (key.tab) next();
-    else if (key.leftArrow) prev();
-    else if (key.rightArrow) next();
+    if (!key.tab) return;
+    if (key.shift) prev();
+    else next();
   });
 
   return (

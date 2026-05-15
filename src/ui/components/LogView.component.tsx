@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Text, useInput } from 'ink';
 import { colors } from '@styles';
 import { serviceManager, type LogLine } from '@services';
@@ -15,34 +15,57 @@ const STREAM_COLOR: Record<LogLine['stream'], string> = {
   system: colors.primary,
 };
 
+// Coalesce log emissions into one render at most every FLUSH_MS. Without
+// this, chatty services produce hundreds of setState calls per second and
+// stall Ink's reconciler.
+const FLUSH_MS = 60;
+
 export function LogView({ serviceName, height, active }: LogViewProps) {
-  const [lines, setLines] = useState<LogLine[]>([]);
+  const proc = serviceManager.get(serviceName);
+  const [tick, setTick] = useState(0);
   const [offset, setOffset] = useState(0); // 0 = at bottom
   const [autoscroll, setAutoscroll] = useState(true);
+  const flushTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    const proc = serviceManager.get(serviceName);
     if (!proc) return;
 
-    setLines(proc.buffer.toArray());
+    const scheduleFlush = () => {
+      if (flushTimer.current) return;
+      flushTimer.current = setTimeout(() => {
+        flushTimer.current = null;
+        setTick((n) => n + 1);
+      }, FLUSH_MS);
+    };
 
-    const unsub = proc.onLog((line) => {
-      setLines((prev) => {
-        const next = prev.length >= proc.buffer.capacity ? prev.slice(1) : prev.slice();
-        next.push(line);
-        return next;
-      });
+    const unsubLog = proc.onLog(scheduleFlush);
+    const unsubClear = proc.onClear(() => {
+      setOffset(0);
+      setAutoscroll(true);
+      setTick((n) => n + 1);
     });
 
-    return unsub;
-  }, [serviceName]);
+    setTick((n) => n + 1);
 
-  useEffect(() => {
-    if (autoscroll) setOffset(0);
-  }, [lines, autoscroll]);
+    return () => {
+      if (flushTimer.current) {
+        clearTimeout(flushTimer.current);
+        flushTimer.current = null;
+      }
+      unsubLog();
+      unsubClear();
+    };
+  }, [proc]);
+
+  const lines = useMemo(() => (proc ? proc.buffer.toArray() : []), [proc, tick]);
 
   const viewHeight = Math.max(1, height);
   const maxOffset = Math.max(0, lines.length - viewHeight);
+
+  useEffect(() => {
+    if (autoscroll && offset !== 0) setOffset(0);
+    if (offset > maxOffset) setOffset(maxOffset);
+  }, [autoscroll, offset, maxOffset]);
 
   useInput(
     (input, key) => {
@@ -68,9 +91,7 @@ export function LogView({ serviceName, height, active }: LogViewProps) {
         setAutoscroll(true);
         setOffset(0);
       } else if (input === 'c') {
-        setLines([]);
-        setOffset(0);
-        setAutoscroll(true);
+        proc?.clear();
       }
     },
     { isActive: active },
@@ -89,8 +110,8 @@ export function LogView({ serviceName, height, active }: LogViewProps) {
       {Array.from({ length: padCount }).map((_, i) => (
         <Text key={`pad-${i}`}> </Text>
       ))}
-      {visible.map((line, i) => (
-        <Text key={`${line.ts}-${i}`} color={STREAM_COLOR[line.stream]} wrap="truncate-end">
+      {visible.map((line) => (
+        <Text key={line.id} color={STREAM_COLOR[line.stream]} wrap="truncate-end">
           {line.text || ' '}
         </Text>
       ))}

@@ -1,11 +1,14 @@
 {
   "name": "myaw-cli",
+  "version": "0.0.0",
   "module": "src/index.tsx",
   "type": "module",
   "private": true,
   "license": "Apache-2.0",
   "scripts": {
-    "start": "bun run src/index.tsx"
+    "start": "bun run src/index.tsx",
+    "test": "bun test",
+    "typecheck": "bunx tsc --noEmit --ignoreDeprecations 5.0"
   },
   "devDependencies": {
     "@types/bun": "latest",

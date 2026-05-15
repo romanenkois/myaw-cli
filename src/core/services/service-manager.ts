@@ -32,6 +32,10 @@ class ServiceManager {
     await this.byName.get(name)?.restart();
   }
 
+  clear(name: string): void {
+    this.byName.get(name)?.clear();
+  }
+
   startAll(): void {
     for (const p of this.list()) p.start();
   }
