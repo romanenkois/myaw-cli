@@ -85,4 +85,34 @@ describe('sanitizeLogText', () => {
   test('empty input', () => {
     expect(sanitizeLogText('')).toBe('');
   });
+
+  test('ESC ESC <OSC> strips the full sequence (no payload leak)', () => {
+    // Regression: previously both ESCs were consumed, leaving `]0;malicious`
+    // to render as literal text. The second ESC must be reprocessed as a
+    // fresh introducer so the OSC is stripped.
+    expect(sanitizeLogText(`${ESC}${ESC}]0;malicious\x07tail`)).toBe('tail');
+  });
+
+  test('ESC ESC c (double ESC then single-char escape) strips both', () => {
+    expect(sanitizeLogText(`${ESC}${ESC}c`)).toBe('');
+  });
+
+  test('malformed CSI with non-CSI byte abandons the sequence', () => {
+    // `ESC [` followed by a newline (0x0A) — newline is not a CSI
+    // param/intermediate/final, so the CSI is abandoned without consuming
+    // the newline. The newline then survives the outer loop (C0 keepers)
+    // and `hello` follows verbatim.
+    expect(sanitizeLogText(`${ESC}[\nhello`)).toBe('\nhello');
+  });
+
+  test('malformed CSI with embedded ESC restarts parsing', () => {
+    // `ESC [` then another ESC introducing a real OSC. The second ESC
+    // is not a CSI byte, so the CSI bails, then the outer loop
+    // reprocesses the ESC and strips the OSC cleanly.
+    expect(sanitizeLogText(`${ESC}[${ESC}]0;evil\x07ok`)).toBe('ok');
+  });
+
+  test('legit SGR sequence still strips cleanly (regression)', () => {
+    expect(sanitizeLogText(`${ESC}[1;31mhello${ESC}[0m`)).toBe('hello');
+  });
 });

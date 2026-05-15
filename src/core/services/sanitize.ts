@@ -34,6 +34,10 @@ function isIntermediate(code: number): boolean {
   return code >= 0x20 && code <= 0x2f;
 }
 
+function isCsiParam(code: number): boolean {
+  return code >= 0x30 && code <= 0x3f;
+}
+
 function isC0Stripped(code: number): boolean {
   // Keep \t (0x09) and \n (0x0A). Strip everything else 0x00-0x1F, plus DEL.
   if (code === 0x09 || code === 0x0a) return false;
@@ -54,14 +58,36 @@ export function sanitizeLogText(input: string): string {
 
     if (code === ESC) {
       const next = i + 1 < len ? input.charCodeAt(i + 1) : -1;
+
+      // ESC followed by another ESC: only consume the first ESC and let the
+      // outer loop reprocess the second one as a fresh introducer. Previously
+      // we ate both bytes, dropping a legitimate introducer and leaking its
+      // payload (e.g. `ESC ESC ] 0;evil BEL` rendered `]0;evil` as text).
+      if (next === ESC) {
+        i += 1;
+        continue;
+      }
+
       i += 2;
 
       if (next === 0x5b /* [ */) {
-        // CSI: parameter/intermediate bytes 0x20-0x3F, terminated by 0x40-0x7E
+        // CSI: parameter bytes 0x30-0x3F, intermediate bytes 0x20-0x2F,
+        // terminated by a final byte 0x40-0x7E. Anything else (e.g. a
+        // printable letter) is not a valid CSI byte — stop consuming and let
+        // the outer loop handle that byte as normal text. This keeps a
+        // malformed `ESC [hello` from swallowing `hello`.
         while (i < len) {
           const c = input.charCodeAt(i);
+          if (isCsiFinal(c)) {
+            i++;
+            break;
+          }
+          if (!isCsiParam(c) && !isIntermediate(c)) {
+            // Not a valid CSI byte — abandon the sequence without consuming
+            // this byte. The outer loop reprocesses it.
+            break;
+          }
           i++;
-          if (isCsiFinal(c)) break;
         }
         continue;
       }
