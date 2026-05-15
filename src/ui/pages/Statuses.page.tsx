@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { Box, Text, useInput } from 'ink';
 import { colors, STATUS_COLOR, STATUS_GLYPH, isActiveStatus } from '@styles';
 import {
@@ -9,9 +9,23 @@ import {
 } from '@ui-states';
 import type { ServiceStatus } from '@services';
 
-function uptime(startedAt: number | undefined, status: ServiceStatus): string {
-  if (!startedAt || !isActiveStatus(status)) return '—';
-  const s = Math.floor((Date.now() - startedAt) / 1000);
+/**
+ * Returns `Date.now()` ticked every `intervalMs` milliseconds. Pass `null` to
+ * disable the interval entirely (useful for rows in a terminal state — they
+ * shouldn't re-render once a second for nothing).
+ */
+function useNow(intervalMs: number | null): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (intervalMs == null) return;
+    const id = setInterval(() => setNow(Date.now()), intervalMs);
+    return () => clearInterval(id);
+  }, [intervalMs]);
+  return now;
+}
+
+function formatUptime(elapsedMs: number): string {
+  const s = Math.floor(elapsedMs / 1000);
   const m = Math.floor(s / 60);
   const h = Math.floor(m / 60);
   if (h > 0) return `${h}h ${m % 60}m`;
@@ -19,23 +33,27 @@ function uptime(startedAt: number | undefined, status: ServiceStatus): string {
   return `${s}s`;
 }
 
+function uptime(
+  startedAt: number | undefined,
+  status: ServiceStatus,
+  now: number,
+): string {
+  if (!startedAt || !isActiveStatus(status)) return '—';
+  return formatUptime(now - startedAt);
+}
+
+const STARTING_GLYPHS = ['◐', '◓', '◑', '◒'] as const;
+const STARTING_FRAME_MS = 300;
+
 export function Statuses() {
   const { services, start, stop, restart } = useServices();
   const { current, setCurrent } = useTabs();
   const { selectedIndex, setSelectedIndex } = useSelectedService();
-  const [, force] = useState(0);
-
-  // Only tick the uptime clock when at least one service has a live status —
-  // otherwise we re-render once a second for nothing.
-  const hasLive = services.some((s) => isActiveStatus(s.status));
-  useEffect(() => {
-    if (!hasLive) return;
-    const id = setInterval(() => force((n) => n + 1), 1000);
-    return () => clearInterval(id);
-  }, [hasLive]);
 
   useInput(
     (input, key) => {
+      // Empty config: don't react to keys — there's nothing to act on.
+      if (services.length === 0) return;
       if (key.upArrow) setSelectedIndex(Math.max(0, selectedIndex - 1));
       else if (key.downArrow)
         setSelectedIndex(Math.min(services.length - 1, selectedIndex + 1));
@@ -58,7 +76,11 @@ export function Statuses() {
   );
 
   if (services.length === 0) {
-    return <Text color={colors.textDim}>no services configured</Text>;
+    return (
+      <Text color={colors.textDim}>
+        no services configured — edit src/core/data/services.config.ts
+      </Text>
+    );
   }
 
   return (
@@ -75,28 +97,43 @@ export function Statuses() {
   );
 }
 
-function ServiceRow({
+const ServiceRow = memo(function ServiceRow({
   svc,
   selected,
 }: {
   svc: ServiceSummary;
   selected: boolean;
 }) {
-  const glyph = STATUS_GLYPH[svc.status];
+  // Tick uptime every second only while the service is live; terminal/idle
+  // rows pass `null` and don't schedule a timer at all.
+  const uptimeNow = useNow(isActiveStatus(svc.status) ? 1000 : null);
+  // Independent faster tick that drives the starting-glyph animation, gated
+  // on `starting` so other rows don't pay for it.
+  const glyphNow = useNow(svc.status === 'starting' ? STARTING_FRAME_MS : null);
+
+  const glyph =
+    svc.status === 'starting'
+      ? STARTING_GLYPHS[
+          Math.floor(glyphNow / STARTING_FRAME_MS) % STARTING_GLYPHS.length
+        ]
+      : STATUS_GLYPH[svc.status];
   const color = STATUS_COLOR[svc.status];
+
   const isTerminal =
     svc.status === 'crashed' ||
     svc.status === 'exited' ||
     svc.status === 'stopped';
-  const detail = isTerminal
-    ? svc.exitCode !== undefined
-      ? `exit ${svc.exitCode}`
-      : svc.exitSignal !== undefined
-        ? `signal ${svc.exitSignal}`
-        : ''
-    : svc.pid !== undefined
-      ? `pid ${svc.pid}`
-      : '';
+
+  let detail = '';
+  if (isTerminal) {
+    if (svc.exitCode !== undefined) detail = `exit ${svc.exitCode}`;
+    else if (svc.exitSignal !== undefined) detail = `signal ${svc.exitSignal}`;
+  } else if (svc.status === 'starting' && svc.startedAt) {
+    // Show elapsed time during slow spawns so the user gets feedback.
+    detail = `${Math.floor((glyphNow - svc.startedAt) / 1000)}s`;
+  } else if (svc.pid !== undefined) {
+    detail = `pid ${svc.pid}`;
+  }
 
   return (
     <Box>
@@ -120,11 +157,13 @@ function ServiceRow({
         <Text color={colors.textDim}>{detail}</Text>
       </Box>
       <Box width={12}>
-        <Text color={colors.textDim}>{uptime(svc.startedAt, svc.status)}</Text>
+        <Text color={colors.textDim}>
+          {uptime(svc.startedAt, svc.status, uptimeNow)}
+        </Text>
       </Box>
       <Box>
         <Text color={colors.textDim}>{svc.url}</Text>
       </Box>
     </Box>
   );
-}
+});
