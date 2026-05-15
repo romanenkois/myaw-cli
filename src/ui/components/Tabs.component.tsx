@@ -1,6 +1,6 @@
 import { Box, Text, useInput } from 'ink';
 import { colors } from '@styles';
-import { TABS, useTabs } from '@ui-states';
+import { TABS, useTabs } from 'ui/ui-states';
 
 export function Tabs() {
   const { current, next, prev } = useTabs();

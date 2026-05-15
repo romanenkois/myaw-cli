@@ -1,14 +1,15 @@
 import { Box, Text, useWindowSize } from 'ink';
+
 import { Home, Statuses, Consoles } from '@pages';
 import { Header, Tabs, Footer } from '@components';
 import { colors } from '@styles';
 import { TabsProvider, useTabs, type Tab } from '@ui-states';
 
-const PAGES: Record<Tab, () => React.ReactElement> = {
+const PAGES: { [K in Tab]: () => React.ReactElement } = {
   home: Home,
   statuses: Statuses,
   consoles: Consoles,
-};
+} as const;
 
 export function App() {
   return (

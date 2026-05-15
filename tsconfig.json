@@ -19,16 +19,15 @@
     // Path aliases
     "baseUrl": "./src",
     "paths": {
-      "@components": ["ui/components/index.ts"],
-      "@components/*": ["ui/components/*"],
-      "@pages": ["ui/pages/index.ts"],
-      "@pages/*": ["ui/pages/*"],
-      "@ui-states": ["ui/state/index.ts"],
-      "@ui-states/*": ["ui/state/*"],
-      "@styles": ["ui/styles/index.ts"],
-      "@styles/*": ["ui/styles/*"],
       "@services": ["core/services/index.ts"],
-      "@services/*": ["core/services/*"]
+      "@data": ["core/data/index.ts"],
+
+      "@components": ["ui/components/index.ts"],
+      "@pages": ["ui/pages/index.ts"],
+      "@ui-states": ["ui/ui-states/index.ts"],
+      "@styles": ["ui/styles/index.ts"],
+
+
     },
 
     // Best practices
