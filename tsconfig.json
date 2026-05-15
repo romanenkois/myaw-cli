@@ -1,0 +1,46 @@
+{
+  "compilerOptions": {
+    // Environment setup & latest features
+    "lib": ["ESNext"],
+    "target": "ESNext",
+    "module": "Preserve",
+    "moduleDetection": "force",
+    "jsx": "react-jsx",
+    "allowJs": true,
+    "types": ["bun"],
+
+    // Bundler mode
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    "ignoreDeprecations": "6.0",
+
+    // Path aliases
+    "baseUrl": "./src",
+    "paths": {
+      "@components": ["ui/components/index.ts"],
+      "@components/*": ["ui/components/*"],
+      "@pages": ["ui/pages/index.ts"],
+      "@pages/*": ["ui/pages/*"],
+      "@ui-states": ["ui/state/index.ts"],
+      "@ui-states/*": ["ui/state/*"],
+      "@styles": ["ui/styles/index.ts"],
+      "@styles/*": ["ui/styles/*"],
+      "@services": ["core/services/index.ts"],
+      "@services/*": ["core/services/*"]
+    },
+
+    // Best practices
+    "strict": true,
+    "skipLibCheck": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+
+    // Some stricter flags (disabled by default)
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "noPropertyAccessFromIndexSignature": false
+  }
+}
