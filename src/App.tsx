@@ -1,7 +1,8 @@
-import { Box, Text, useWindowSize } from 'ink';
+import { useState } from 'react';
+import { Box, Text, useInput, useWindowSize } from 'ink';
 
 import { Home, Statuses, Consoles } from '@pages';
-import { Header, Tabs, Footer } from '@components';
+import { Header, Tabs, Footer, Help } from '@components';
 import { colors } from '@styles';
 import {
   TabsProvider,
@@ -32,6 +33,15 @@ export function App() {
 function AppShell() {
   const { rows, columns } = useWindowSize();
   const { current } = useTabs();
+  const [helpOpen, setHelpOpen] = useState(false);
+
+  useInput((input, key) => {
+    if (input === '?') {
+      setHelpOpen((o) => !o);
+    } else if (key.escape && helpOpen) {
+      setHelpOpen(false);
+    }
+  });
 
   const Page = PAGES[current];
 
@@ -49,7 +59,11 @@ function AppShell() {
         </Text>
       </Box>
       <Box flexGrow={1} marginTop={1}>
-        <Page />
+        {helpOpen ? (
+          <Help currentTab={current} onClose={() => setHelpOpen(false)} />
+        ) : (
+          <Page />
+        )}
       </Box>
       <Footer />
     </Box>
