@@ -1,5 +1,5 @@
 import { memo, useEffect, useState } from 'react';
-import { Box, Text, useInput } from 'ink';
+import { Box, Text, useInput, useWindowSize } from 'ink';
 import { colors, STATUS_COLOR, STATUS_GLYPH, isActiveStatus } from '@styles';
 import {
   useSelectedService,
@@ -44,6 +44,31 @@ function uptime(
 
 const STARTING_GLYPHS = ['◐', '◓', '◑', '◒'] as const;
 const STARTING_FRAME_MS = 300;
+
+// Columns rendered before the URL cell: the six leading <Box> widths
+// (2 + 3 + 18 + 10 + 14 + 12 = 59) plus the AppShell's padding={1} on both
+// sides. The URL gets whatever horizontal space is left.
+const URL_COLUMN_OFFSET = 59 + 2;
+
+const ESC = '';
+const BEL = '';
+
+/**
+ * Wrap `label` in an OSC 8 terminal hyperlink that always points at the full
+ * `href`. The visible label can be truncated freely — Ctrl+click still opens
+ * `href` because the link target rides out-of-band in the escape sequence,
+ * independent of however many characters the terminal actually shows.
+ */
+function hyperlink(href: string, label: string): string {
+  return `${ESC}]8;;${href}${BEL}${label}${ESC}]8;;${BEL}`;
+}
+
+/** Clip `text` to `max` columns, appending `…` when it doesn't fit. */
+function clip(text: string, max: number): string {
+  if (text.length <= max) return text;
+  if (max <= 1) return '…';
+  return `${text.slice(0, max - 1)}…`;
+}
 
 export function Statuses() {
   const { services, start, stop, restart } = useServices();
@@ -110,6 +135,8 @@ const ServiceRow = memo(function ServiceRow({
   // Independent faster tick that drives the starting-glyph animation, gated
   // on `starting` so other rows don't pay for it.
   const glyphNow = useNow(svc.status === 'starting' ? STARTING_FRAME_MS : null);
+  // Re-renders on terminal resize so the URL clip width stays accurate.
+  const { columns } = useWindowSize();
 
   const glyph =
     svc.status === 'starting'
@@ -134,6 +161,8 @@ const ServiceRow = memo(function ServiceRow({
   } else if (svc.pid !== undefined) {
     detail = `pid ${svc.pid}`;
   }
+
+  const urlMax = columns - URL_COLUMN_OFFSET;
 
   return (
     <Box>
@@ -162,7 +191,13 @@ const ServiceRow = memo(function ServiceRow({
         </Text>
       </Box>
       <Box>
-        <Text color={colors.textDim}>{svc.url}</Text>
+        {/* wrap="truncate" is a safety net; we pre-clip so the OSC 8 escape
+            (carrying the full URL) is never sliced and the link stays whole. */}
+        <Text color={colors.textDim} wrap="truncate">
+          {svc.url && urlMax >= 1
+            ? hyperlink(svc.url, clip(svc.url, urlMax))
+            : ''}
+        </Text>
       </Box>
     </Box>
   );
