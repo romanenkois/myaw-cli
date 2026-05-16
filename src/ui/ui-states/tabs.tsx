@@ -14,6 +14,7 @@ type TabsContextValue = {
   setCurrent: (tab: Tab) => void;
   next: () => void;
   prev: () => void;
+  jumpTo: (tab: Tab) => void;
 };
 
 const TabsContext = createContext<TabsContextValue | null>(null);
@@ -29,6 +30,7 @@ export function TabsProvider({ children }: { children: ReactNode }) {
       setCurrent,
       next: () => setCurrent((c) => at(indexOf(c) + 1)),
       prev: () => setCurrent((c) => at(indexOf(c) - 1)),
+      jumpTo: (tab: Tab) => setCurrent(tab),
     };
   }, [current]);
 
