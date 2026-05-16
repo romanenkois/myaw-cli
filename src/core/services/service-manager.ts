@@ -3,17 +3,20 @@ import { ServiceProcess } from './service-process';
 
 class ServiceManager {
   private byName = new Map<string, ServiceProcess>();
-  private order: string[] = [];
 
   constructor() {
     for (const cfg of servicesConfig) {
+      if (this.byName.has(cfg.name)) {
+        throw new Error(
+          `duplicate service name in servicesConfig: "${cfg.name}"`,
+        );
+      }
       this.byName.set(cfg.name, new ServiceProcess(cfg));
-      this.order.push(cfg.name);
     }
   }
 
   list(): ServiceProcess[] {
-    return this.order.map((n) => this.byName.get(n)!);
+    return Array.from(this.byName.values());
   }
 
   get(name: string): ServiceProcess | undefined {
@@ -38,6 +41,13 @@ class ServiceManager {
 
   startAll(): void {
     for (const p of this.list()) p.start();
+  }
+
+  // Starts every service whose config has `autoStart: true`.
+  autoStart(): void {
+    for (const p of this.byName.values()) {
+      if (p.config.autoStart) p.start();
+    }
   }
 
   async stopAll(): Promise<void> {

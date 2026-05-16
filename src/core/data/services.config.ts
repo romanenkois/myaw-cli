@@ -28,11 +28,4 @@ export const servicesConfig: ServiceConfig[] = [
     command: 'npm',
     args: ['run', 'dev'],
   },
-  // {
-  //   name: 'Client',
-  //   localPath: 'myaw-frontend',
-  //   url: 'http://localhost:4200',
-  //   command: 'ng',
-  //   args: ['serve'],
-  // },
 ];
