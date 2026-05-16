@@ -1,4 +1,5 @@
-export * from './Header.component';
-export * from './Tabs.component';
-export * from './Footer.component';
-export * from './LogView.component';
+export { Header } from './Header.component';
+export { Tabs } from './Tabs.component';
+export { Footer } from './Footer.component';
+export { LogView } from './LogView.component';
+export { Help } from './Help.component';

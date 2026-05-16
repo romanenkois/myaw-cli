@@ -1,4 +1,3 @@
-export * from './ring-buffer';
-export * from './sanitize';
-export * from './service-process';
-export * from './service-manager';
+export { serviceManager } from './service-manager';
+export { ServiceProcess } from './service-process';
+export type { ServiceStatus, LogStream, LogLine } from './service-process';
