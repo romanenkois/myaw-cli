@@ -2,7 +2,7 @@
 
 side project build to manage the messanger app infrastructure in cli
 
-built with react/inc/ts/bun
+built (respectevely slop-engineered with claude code) with react/inc/ts/bun
 
 ## hot to use
 
