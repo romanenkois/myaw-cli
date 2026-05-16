@@ -1,7 +1,7 @@
-import { existsSync, realpathSync } from 'node:fs';
-import { resolve, sep } from 'node:path';
+import { existsSync } from 'node:fs';
 import type { Subprocess } from 'bun';
 import { MAX_LOG_LINES, localPathToRoot, type ServiceConfig } from '@data';
+import { containedPath } from './contained-path';
 import { RingBuffer } from './ring-buffer';
 import { sanitizeLogText } from './sanitize';
 
@@ -92,36 +92,6 @@ const SETSID_PATH: string | null = (() => {
   }
   return null;
 })();
-
-function containedPath(root: string, child: string): string {
-  const rootAbs = resolve(root);
-  const target = resolve(rootAbs, child);
-  if (target !== rootAbs && !target.startsWith(rootAbs + sep)) {
-    throw new Error(
-      `service localPath escapes workspace root: ${child} -> ${target}`,
-    );
-  }
-  // Defence against symlink escapes: resolve real paths and re-check.
-  // Falls back to the lexical check above when realpath throws (the target
-  // doesn't exist yet — services may not be cloned), since there's nothing
-  // to follow in that case.
-  try {
-    const rootReal = realpathSync(rootAbs);
-    const targetReal = realpathSync(target);
-    if (targetReal !== rootReal && !targetReal.startsWith(rootReal + sep)) {
-      throw new Error(
-        `service localPath escapes workspace root via symlink: ${child} -> ${targetReal}`,
-      );
-    }
-    return targetReal;
-  } catch (err) {
-    if (err instanceof Error && err.message.includes('escapes workspace')) {
-      throw err;
-    }
-    // realpath failed (ENOENT etc.) — accept the lexically-validated target.
-    return target;
-  }
-}
 
 let nextLineId = 1;
 

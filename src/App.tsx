@@ -2,12 +2,16 @@ import { useState } from 'react';
 import { Box, Text, useInput, useWindowSize } from 'ink';
 
 import { Home, Statuses, Consoles } from '@pages';
-import { Header, Tabs, Footer, Help } from '@components';
+import { Header, Tabs, Footer, Help, PasswordPrompt } from '@components';
 import { colors } from '@styles';
 import {
   TabsProvider,
   ServicesProvider,
+  SystemServicesProvider,
+  SudoProvider,
+  JustStartProvider,
   SelectedServiceProvider,
+  useSudo,
   useTabs,
   type Tab,
 } from '@ui-states';
@@ -21,11 +25,17 @@ const PAGES: { [K in Tab]: () => React.ReactElement } = {
 export function App() {
   return (
     <ServicesProvider>
-      <SelectedServiceProvider>
-        <TabsProvider>
-          <AppShell />
-        </TabsProvider>
-      </SelectedServiceProvider>
+      <SystemServicesProvider>
+        <SudoProvider>
+          <JustStartProvider>
+            <SelectedServiceProvider>
+              <TabsProvider>
+                <AppShell />
+              </TabsProvider>
+            </SelectedServiceProvider>
+          </JustStartProvider>
+        </SudoProvider>
+      </SystemServicesProvider>
     </ServicesProvider>
   );
 }
@@ -33,15 +43,21 @@ export function App() {
 function AppShell() {
   const { rows, columns } = useWindowSize();
   const { current } = useTabs();
+  const { pending: sudoPending } = useSudo();
   const [helpOpen, setHelpOpen] = useState(false);
 
-  useInput((input, key) => {
-    if (input === '?') {
-      setHelpOpen((o) => !o);
-    } else if (key.escape && helpOpen) {
-      setHelpOpen(false);
-    }
-  });
+  // While the password modal owns the keyboard, the global ?/Esc handler
+  // must stand down so typed characters don't toggle help or close it.
+  useInput(
+    (input, key) => {
+      if (input === '?') {
+        setHelpOpen((o) => !o);
+      } else if (key.escape && helpOpen) {
+        setHelpOpen(false);
+      }
+    },
+    { isActive: !sudoPending },
+  );
 
   const Page = PAGES[current];
 
@@ -59,7 +75,9 @@ function AppShell() {
         </Text>
       </Box>
       <Box flexGrow={1} marginTop={1}>
-        {helpOpen ? (
+        {sudoPending ? (
+          <PasswordPrompt />
+        ) : helpOpen ? (
           <Help currentTab={current} onClose={() => setHelpOpen(false)} />
         ) : (
           <Page />

@@ -19,7 +19,8 @@ const TAB_BINDINGS: Record<Tab, { label: string; bindings: Binding[] }> = {
   home: {
     label: 'home',
     bindings: [
-      { key: 'S', desc: 'start all' },
+      { key: 'J', desc: 'just start all (system + app + editor)' },
+      { key: 'S', desc: 'start all (app only)' },
       { key: 'X', desc: 'stop all (confirm twice)' },
       { key: 'R', desc: 'restart all (confirm twice)' },
     ],
@@ -27,10 +28,11 @@ const TAB_BINDINGS: Record<Tab, { label: string; bindings: Binding[] }> = {
   statuses: {
     label: 'statuses',
     bindings: [
-      { key: '↑ / ↓', desc: 'select service' },
+      { key: '↑ / ↓', desc: 'select (app + system rows)' },
       { key: 'Enter', desc: 'open console' },
       { key: 's', desc: 'start / stop selected' },
       { key: 'r', desc: 'restart selected' },
+      { key: 'c', desc: 'open Claude terminal here (app rows)' },
     ],
   },
   consoles: {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Box, Text, useInput } from 'ink';
 import { colors } from '@styles';
-import { useServices } from '@ui-states';
+import { useServices, useSudo } from '@ui-states';
 import { shutdown } from '../../shutdown';
 
 type FooterPhase = 'idle' | 'confirming';
@@ -10,6 +10,7 @@ const CONFIRM_WINDOW_MS = 2000;
 
 export function Footer() {
   const { services } = useServices();
+  const { pending: sudoPending } = useSudo();
   const servicesStopping = services.some((s) => s.status === 'stopping');
   const [phase, setPhase] = useState<FooterPhase>('idle');
   const [confirmAt, setConfirmAt] = useState<number | null>(null);
@@ -17,24 +18,29 @@ export function Footer() {
 
   const stopping = servicesStopping;
 
-  useInput((input, key) => {
-    if (stopping) return;
-    // Ctrl+Q quits immediately. Plain `q` and Escape are aliases for the
-    // first-tap-confirm flow so a reflexive press can't kill the session.
-    if (key.ctrl && input === 'q') {
-      void shutdown(0).catch(() => {});
-      return;
-    }
-    const isConfirmKey = key.escape || input === 'q';
-    if (!isConfirmKey) return;
-    if (phase === 'confirming') {
-      void shutdown(0).catch(() => {});
-      return;
-    }
-    setConfirmAt(Date.now());
-    setNow(Date.now());
-    setPhase('confirming');
-  });
+  useInput(
+    (input, key) => {
+      if (stopping) return;
+      // Ctrl+Q quits immediately. Plain `q` and Escape are aliases for the
+      // first-tap-confirm flow so a reflexive press can't kill the session.
+      if (key.ctrl && input === 'q') {
+        void shutdown(0).catch(() => {});
+        return;
+      }
+      const isConfirmKey = key.escape || input === 'q';
+      if (!isConfirmKey) return;
+      if (phase === 'confirming') {
+        void shutdown(0).catch(() => {});
+        return;
+      }
+      setConfirmAt(Date.now());
+      setNow(Date.now());
+      setPhase('confirming');
+    },
+    // Stand down while the password modal owns input — typing 'q' or Esc
+    // into a password must not arm/trigger quit.
+    { isActive: !sudoPending },
+  );
 
   // Expiry: drop back to idle 2s after the first tap.
   useEffect(() => {

@@ -15,6 +15,7 @@ import {
 export interface ServiceSummary {
   name: string;
   url: string;
+  localPath: string;
   status: ServiceStatus;
   pid?: number;
   startedAt?: number;
@@ -40,6 +41,7 @@ function snapshot(): ServiceSummary[] {
   return serviceManager.list().map((p) => ({
     name: p.config.name,
     url: p.config.url,
+    localPath: p.config.localPath,
     status: p.status,
     pid: p.pid,
     startedAt: p.startedAt,

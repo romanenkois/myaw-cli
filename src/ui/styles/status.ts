@@ -1,4 +1,4 @@
-import type { ServiceStatus } from '@services';
+import type { ServiceStatus, SystemServiceState } from '@services';
 import { colors } from './colors';
 import type { ColorToken } from './colors';
 
@@ -56,3 +56,38 @@ export const ACTIVE_STATUSES: ReadonlySet<ServiceStatus> =
 export function isActiveStatus(s: ServiceStatus): boolean {
   return ACTIVE_STATUSES.has(s);
 }
+
+/**
+ * Presentation for host `systemd` units (separate union from app
+ * `ServiceStatus`). `not-found` is a misconfigured/absent unit; `unknown`
+ * means we couldn't read it (no systemctl / not polled yet).
+ */
+export const SYSTEM_STATE_GLYPH: Record<SystemServiceState, string> = {
+  unknown: '◌',
+  'not-found': '⚠',
+  inactive: '■',
+  activating: '◐',
+  active: '●',
+  deactivating: '◑',
+  failed: '✕',
+};
+
+export const SYSTEM_STATE_COLOR: Record<SystemServiceState, ColorToken> = {
+  unknown: colors.textDim,
+  'not-found': colors.warning,
+  inactive: colors.textDim,
+  activating: colors.warning,
+  active: colors.success,
+  deactivating: colors.warning,
+  failed: colors.danger,
+};
+
+export const SYSTEM_STATE_LABEL: Record<SystemServiceState, string> = {
+  unknown: 'unknown',
+  'not-found': 'not found',
+  inactive: 'inactive',
+  activating: 'activating',
+  active: 'active',
+  deactivating: 'deactivating',
+  failed: 'failed',
+};

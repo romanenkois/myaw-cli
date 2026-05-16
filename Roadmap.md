@@ -1,5 +1,9 @@
 # myaw-cli — Roadmap (Cycle 2: system services, magic start, Claude terminal)
 
+> **Status: implemented.** All phases (F1–F6, P1.1–P1.4, P2.1–P2.5) landed.
+> `bun run typecheck` clean; `bun test` 49/49 green. See the commit for the
+> diff and the independent review for follow-ups.
+
 This cycle adds three capabilities on top of the Phase 0/1 foundation:
 
 1. **System service control** — manage host `systemd` units (mongod, redis, nginx,

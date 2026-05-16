@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Box, Text, useInput } from 'ink';
 import { colors } from '@styles';
-import { useServices, useTabs } from '@ui-states';
+import { useJustStart, useServices, useTabs } from '@ui-states';
 
 type PendingConfirm = 'restart' | 'stop' | null;
 
 export function Home() {
   const { services, startAll, stopAll, restartAll } = useServices();
   const { current } = useTabs();
+  const justStart = useJustStart();
   const [pending, setPending] = useState<PendingConfirm>(null);
 
   const empty = services.length === 0;
@@ -26,7 +27,10 @@ export function Home() {
       // running/starting/stopping in service-process.ts) so it fires
       // immediately. `R` and `X` have full-fleet blast radius, so they
       // require a 2s double-tap to confirm.
-      if (input === 'S') {
+      if (input === 'J') {
+        setPending(null);
+        justStart.start();
+      } else if (input === 'S') {
         setPending(null);
         startAll();
       } else if (input === 'X') {
@@ -80,10 +84,28 @@ export function Home() {
       </Text>
 
       <Box marginTop={1} flexDirection="column">
-        <ControlRow keyHint="S" label="start all" />
+        <ControlRow keyHint="J" label="just start all — system + app + editor" />
+        <ControlRow keyHint="S" label="start all (app only)" />
         <ControlRow keyHint="X" label="stop all" />
         <ControlRow keyHint="R" label="restart all" />
       </Box>
+
+      {justStart.phase !== 'idle' && (
+        <Box marginTop={1}>
+          <Text
+            color={
+              justStart.phase === 'aborted'
+                ? colors.danger
+                : justStart.phase === 'done'
+                  ? colors.success
+                  : colors.accent
+            }
+          >
+            {justStart.running ? '◐ ' : ''}
+            {justStart.detail}
+          </Text>
+        </Box>
+      )}
 
       <Box marginTop={1} flexDirection="column">
         <Text color={colors.textDim}>
