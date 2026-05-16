@@ -1,5 +1,6 @@
 import type { ServiceStatus } from '@services';
 import { colors } from './colors';
+import type { ColorToken } from './colors';
 
 /**
  * Single source of truth for status presentation across the UI.
@@ -21,7 +22,7 @@ export const STATUS_GLYPH: Record<ServiceStatus, string> = {
   crashed: '✕',
 };
 
-export const STATUS_COLOR: Record<ServiceStatus, string> = {
+export const STATUS_COLOR: Record<ServiceStatus, ColorToken> = {
   idle: colors.textDim,
   starting: colors.warning,
   running: colors.success,
