@@ -14,7 +14,7 @@ import {
 
 export interface ServiceSummary {
   name: string;
-  url: string;
+  url?: string;
   localPath: string;
   status: ServiceStatus;
   pid?: number;

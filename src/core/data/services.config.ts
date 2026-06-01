@@ -4,7 +4,7 @@ export interface ServiceConfig {
   name: string;
   localPath: string;
   description?: string;
-  url: string;
+  url?: string;
   command: string;
   args: string[];
   env?: Record<string, string>;
@@ -28,4 +28,10 @@ export const servicesConfig: ServiceConfig[] = [
     command: 'npm',
     args: ['run', 'dev'],
   },
+  {
+    name: 'Sockets Service',
+    localPath: 'myaw-realtime',
+    command: 'npm',
+    args: ['run', 'dev'],
+  }
 ];
